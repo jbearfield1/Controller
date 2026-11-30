@@ -5,6 +5,9 @@
 
 #define BAUD_RATE 9600UL
 
+#define ADC_MAX_VAL 255.0f
+#define ADC_SCALE 2.0F / ADC_MAX_VAL
+
 // configures usart for debugging
 void uart_config(void);
 // configures all the pins needed for the joystick
@@ -94,8 +97,7 @@ float get_joystick_x(void) {
 	ADCSRA |= (1 << ADSC);
 	loop_until_bit_is_clear(ADCSRA, ADSC);
 	// converts read to float on [-1.0,1.0]
-	return (float) (ADCH - 128) / 128.0f;
-	//return (float) (ADC - 32768) / 32768.0f;
+	return ADCH * ADC_SCALE - 1.0f;
 }
 
 // using this one
@@ -107,7 +109,5 @@ float get_joystick_y(void) {
 	ADCSRA |= (1 << ADSC);
 	loop_until_bit_is_clear(ADCSRA, ADSC);
 	// converts read to float on [-1.0,1.0]
-	return (float) (ADCH - 128) / 128.0f;
-	//return (float) (ADC - 32768) / 32768.0f;
-	//return (float) ((ADCL | (ADCH << 2)) - 512) / 512.0f;
+	return ADCH * ADC_SCALE - 1.0f;
 }
