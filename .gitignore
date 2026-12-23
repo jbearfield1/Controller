@@ -3,3 +3,5 @@
 *.o
 .clangd
 .build
+#TODO: add back to project
+docs
