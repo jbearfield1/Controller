@@ -4,7 +4,7 @@ SRC_DIR = src/
 INC_DIR = inc/
 BUILD_DIR = build/
 OBJ_DIR = .build/
-ELF_TARGET = $(OBJ_DIR)/main.elf
+ELF_TARGET = $(OBJ_DIR)main.elf
 TARGET = $(BUILD_DIR)main.bin
 
 CC = $(TOOLCHAIN_ROOT)arm-none-eabi-gcc
@@ -16,7 +16,7 @@ ASM_FILES = $(wildcard $(SRC_DIR)*.s) $(wildcard $(SRC_DIR)*/*.s)
 LD_SCRIPT = $(SRC_DIR)device/stm32l452re.ld
 
 INCLUDES = -I$(INC_DIR)
-CFLAGS = -Os -ffunction-sections -fdata-sections -mcpu=cortex-m4 -mthumb
+CFLAGS = -g3 -Os -ffunction-sections -fdata-sections -mcpu=cortex-m4 -mthumb
 CFLAGS += $(INCLUDES)
 LFLAGS = -T$(LD_SCRIPT) -nostartfiles -nostdlib -Wl,--gc-sections -Wl,-Map=$(OBJ_DIR)main.map
 
@@ -56,7 +56,7 @@ clean:
 gdb-server_openocd:
 	openocd -f ./openocd.cfg
 gdb-client: $(TARGET)
-	$(DB) -tui $(TARGET)
+	$(DB) $(ELF_TARGET)
 
 # info command
 # TODO: format this better
