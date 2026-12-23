@@ -1,16 +1,69 @@
-CC=avr-gcc
-OBJCOPY=avr-objcopy
+TOOLCHAIN_ROOT = 
 
-CFLAGS=-Os -DF_CPU=16000000UL -mmcu=atmega328p -Wl,-u,vfprintf -lprintf_flt -lm
-PORT=/dev/ttyACM0
+SRC_DIR = src/
+INC_DIR = inc/
+BUILD_DIR = build/
+OBJ_DIR = .build/
+ELF_TARGET = $(OBJ_DIR)/main.elf
+TARGET = $(BUILD_DIR)main.bin
 
-main.hex: main.elf
-	${OBJCOPY} -O ihex main.elf main.hex
-main.elf: main.o
-	${CC} -mmcu=atmega328p -Wl,-u,vfprintf -lprintf_flt -lm -o main.elf main.o
-main.o: main.c
-	${CC} ${CFLAGS} -c main.c
-flash: main.hex
-	avrdude -c arduino -p atmega328p -P ${PORT} -b 115200 -U flash:w:main.hex
+CC = $(TOOLCHAIN_ROOT)arm-none-eabi-gcc
+DB = $(TOOLCHAIN_ROOT)arm-none-eabi-gdb
+OBJCOPY = $(TOOLCHAIN_ROOT)arm-none-eabi-objcopy
+
+SRC_FILES = $(wildcard $(SRC_DIR)*.c) $(wildcard $(SRC_DIR)*/*.c)
+ASM_FILES = $(wildcard $(SRC_DIR)*.s) $(wildcard $(SRC_DIR)*/*.s)
+LD_SCRIPT = $(SRC_DIR)device/stm32l452re.ld
+
+INCLUDES = -I$(INC_DIR)
+CFLAGS = -Os -ffunction-sections -fdata-sections -mcpu=cortex-m4 -mthumb
+CFLAGS += $(INCLUDES)
+LFLAGS = -T$(LD_SCRIPT) -nostartfiles -nostdlib -Wl,--gc-sections -Wl,-Map=$(OBJ_DIR)main.map
+
+CXX_OBJS = $(patsubst $(SRC_DIR)%.c,$(OBJ_DIR)%.o,$(SRC_FILES))
+ASM_OBJS = $(patsubst $(SRC_DIR)%.s,$(OBJ_DIR)%.o,$(ASM_FILES))
+ALL_OBJS = $(ASM_OBJS) $(CXX_OBJS)
+
+.PHONY: all clean gdb-server_openocd gdb-client
+
+all: $(TARGET)
+
+# compile
+$(CXX_OBJS): $(OBJ_DIR)%.o: $(SRC_DIR)%.c
+$(ASM_OBJS): $(OBJ_DIR)%.o: $(SRC_DIR)%.s
+$(ALL_OBJS):
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) -c $< -o $@
+
+# link
+$(ELF_TARGET): $(ALL_OBJS)
+	@$(CC) $(CFLAGS) $(LFLAGS) $(ALL_OBJS) -o $@
+
+# binary
+$(TARGET): $(ELF_TARGET)
+	@mkdir -p $(dir $@)
+	@$(OBJCOPY) -O binary $< $@
+
+# flash
+flash: $(TARGET)
+	st-flash --reset write $< 0x08000000
+
+# clean
 clean:
-	rm main.o main.elf main.hex
+	@rm -rf .build build/*
+
+# debugging
+gdb-server_openocd:
+	openocd -f ./openocd.cfg
+gdb-client: $(TARGET)
+	$(DB) -tui $(TARGET)
+
+# info command
+# TODO: format this better
+help:
+	@echo "all: compile the source code into a binary file"
+	@echo "flash: upload the binary to a connected board"
+	@echo "clean: remove all intermediate and target build files"
+	@echo "gdb-server_openocd: launch an OpenOCD server for debugging the connected board"
+	@echo "gdb-client: open GDB to debug the program"
+	@echo "help: display this message"
