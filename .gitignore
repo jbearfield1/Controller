@@ -3,6 +3,7 @@
 *.o
 .clangd
 .build
+build/*
 compile_commands.json
 #TODO: add back to project
-docs
+docs/*
