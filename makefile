@@ -23,30 +23,36 @@ LFLAGS = -T$(LD_SCRIPT) -nostartfiles -nostdlib -Wl,--gc-sections -Wl,-Map=$(OBJ
 CXX_OBJS = $(patsubst $(SRC_DIR)%.c,$(OBJ_DIR)%.o,$(SRC_FILES))
 ASM_OBJS = $(patsubst $(SRC_DIR)%.s,$(OBJ_DIR)%.o,$(ASM_FILES))
 ALL_OBJS = $(ASM_OBJS) $(CXX_OBJS)
+DEPENDS = $(patsubst $(SRC_DIR)%.c,$(OBJ_DIR)%.d,$(SRC_FILES))
 
 .PHONY: all clean gdb-server_openocd gdb-client
 
 all: $(TARGET)
 
+-include $(DEPENDS)
+
 # compile
 $(CXX_OBJS): $(OBJ_DIR)%.o: $(SRC_DIR)%.c
 $(ASM_OBJS): $(OBJ_DIR)%.o: $(SRC_DIR)%.s
 $(ALL_OBJS):
+	@echo "[CC] $@"
 	@mkdir -p $(dir $@)
-	@$(CC) $(CFLAGS) -c $< -o $@
+	@$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
 # link
 $(ELF_TARGET): $(ALL_OBJS)
+	@echo "[LD] $@"
 	@$(CC) $(CFLAGS) $(LFLAGS) $(ALL_OBJS) -o $@
 
 # binary
 $(TARGET): $(ELF_TARGET)
+	@echo "Generating binary"
 	@mkdir -p $(dir $@)
 	@$(OBJCOPY) -O binary $< $@
 
 # flash
 flash: $(TARGET)
-	st-flash --reset write $< 0x08000000
+	@st-flash --reset write $< 0x08000000
 
 # clean
 clean:
