@@ -74,5 +74,5 @@ void delay(unsigned ms);
 struct usb {
 	volatile uint32_t EP0R, EP1R, EP2R, EP3R, EP4R, EP5R, EP6R, EP7R, RESERVED[8], CNTR, ISTR, FNR, DADDR, BTABLE, LPMCSR, BCDR;
 };
-#define USB ((struct usb *) 0x40006800
+#define USB ((struct usb *) 0x40006800)
 #endif
